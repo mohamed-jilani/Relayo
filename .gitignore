@@ -1,0 +1,4 @@
+node_modules
+dist
+dist-apercu
+.env*

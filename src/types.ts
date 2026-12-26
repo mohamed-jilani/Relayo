@@ -64,6 +64,8 @@ export interface Mission {
   debutReel?: Heure
   finReelle?: Heure
   correction?: string
+  /** Signalé par un membre pendant la mission, jusqu'à ce que la cheffe le règle. */
+  probleme?: string
   histoire: Evenement[]
 }
 

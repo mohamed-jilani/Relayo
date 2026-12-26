@@ -1,12 +1,13 @@
 import { useState } from 'react'
 import { dateCourte, heureFr, JOURS_COURTS, plusJours, SEMAINE } from '../dates'
-import { aujourdhui, maintenant, nouvelId } from '../magasin'
+import { aujourdhui, maintenant, nouvelId, useLiens, useSession, voirComme } from '../magasin'
+import { APP_NAME } from '../config'
 import * as R from '../regles'
 import type { Donnees, Membre } from '../types'
-import { agir, aller, Champ, ChoixJours, Contact, Entete, Icone, LigneMission, remplacer, retour, Volet } from '../ui'
+import { agir, aller, Champ, ChoixJours, Contact, dire, Entete, Icone, LigneMission, remplacer, retour, Volet } from '../ui'
 
 export function Equipe({ d }: { d: Donnees }) {
-  const auj = aujourdhui()
+  const auj = aujourdhui(), relies = new Set(useLiens().map(l => l.membreId)), compte = useSession().phase === 'compte'
   const equipes = new Map<string, Membre[]>()
   for (const x of Object.values(d.membres).sort((a, b) => a.nom.localeCompare(b.nom))) {
     const nom = x.equipe || 'Sans équipe'
@@ -16,7 +17,7 @@ export function Equipe({ d }: { d: Donnees }) {
     {!equipes.size && <p className="doux">Ajoutez les personnes de votre équipe pour leur proposer des missions.</p>}
     {[...equipes].sort((a, b) => a[0].localeCompare(b[0])).map(([nom, l]) => <section key={nom}><h2>{nom}</h2><div className="liste">{l.map(x =>
       <button className="ligne" key={x.id} onClick={() => aller('membre-' + x.id)}><span className="ligne-texte"><b>{x.nom}</b>
-        <span>{R.absentLe(x, auj) ? 'En congé aujourd’hui' : `${SEMAINE.filter(j => x.jours.includes(j)).map(j => JOURS_COURTS[j]).join(', ')}, ${heureFr(x.de)} – ${heureFr(x.a)}`}</span></span><Icone n="suite" /></button>)}</div></section>)}</>
+        <span>{R.absentLe(x, auj) ? 'En congé aujourd’hui' : `${SEMAINE.filter(j => x.jours.includes(j)).map(j => JOURS_COURTS[j]).join(', ')}, ${heureFr(x.de)} – ${heureFr(x.a)}`}{compte && !relies.has(x.id) && <><br />Pas encore dans l'application</>}</span></span><Icone n="suite" /></button>)}</div></section>)}</>
 }
 
 export function FicheMembre({ d, id, t }: { d: Donnees; id: string; t: number }) {
@@ -55,6 +56,7 @@ export function FicheMembre({ d, id, t }: { d: Donnees; id: string; t: number })
       {vrai.absences.filter(a => a.au >= auj).map((a, i) => <div className="personne-haut" key={i}><span>Congé {a.du === a.au ? `le ${dateCourte(a.du)}` : `du ${dateCourte(a.du)} au ${dateCourte(a.au)}`}{a.motif && `, ${a.motif.toLowerCase()}`}</span>
         <button className="lien" onClick={() => agir('Congé retiré', [{ col: 'membres', id, doc: { ...vrai, absences: vrai.absences.filter(b => b !== a) } }])}>Retirer</button></div>)}
       <button className="btn large" onClick={() => ouvrir('absence')}>Ajouter une absence</button></section>
+      <Acces x={vrai} />
       <button className="btn danger" onClick={() => ouvrir('retirer')}>Retirer de l'équipe</button></div>
       <section><h2>Prochaines missions</h2>{ms.length ? <div className="liste">{ms.map(m => <LigneMission key={m.id} d={d} m={m} t={t} chez date={dateCourte(m.date)} />)}</div> : <p className="doux">Aucune mission prévue.</p>}</section></div>
     {volet === 'absence' && <Volet titre={`Absence de ${vrai.nom}`} fermer={() => ouvrir(null)}>
@@ -69,4 +71,31 @@ export function FicheMembre({ d, id, t }: { d: Donnees; id: string; t: number })
         const forfaits = Object.values(d.forfaits).filter(f => f.habituels.includes(id)).map(f => ({ col: 'forfaits' as const, id: f.id, doc: { ...f, habituels: f.habituels.filter(h => h !== id) } }))
         agir(`${vrai.nom} ne fait plus partie de l'équipe`, [...lot, ...forfaits, { col: 'membres', id, doc: null }]); retour('equipe') }}>Retirer de l'équipe</button></Volet>}
   </>
+}
+
+/** Donne ou retire à une personne l'accès à ses missions sur son téléphone. */
+function Acces({ x }: { x: Membre }) {
+  const s = useSession(), lien = useLiens().filter(l => l.membreId === x.id).sort((a, b) => b.a - a.a)[0]
+  const [url, regler] = useState(''), [attente, attendre] = useState(false), [couper, demander] = useState(false)
+  if (s.phase === 'exemple') return <section><h2>Son application</h2><p className="doux">Voyez ce que {x.nom} voit sur son téléphone, et répondez à sa place pour essayer.</p>
+    <button className="btn large" onClick={() => { voirComme(x.id); aller('missions') }}>Voir son écran</button></section>
+  if (s.phase !== 'compte') return null
+  const inviter = async () => {
+    if (!navigator.onLine) return dire('Il faut du réseau pour créer une invitation.')
+    attendre(true)
+    try { regler(`${location.origin}/#rejoindre-${await (await import('../firebase-membres')).creerInvitation(s.compte, x)}`) }
+    catch (e) { console.error(e); dire("L'invitation n'a pas pu être créée. Réessayez.") }
+    attendre(false)
+  }
+  const texte = `Bonjour, rejoignez mon équipe sur ${APP_NAME} pour voir vos missions et répondre : ${url}`
+  return <section><h2>Son application</h2>
+    {lien ? <><p>{x.nom} reçoit ses missions dans {APP_NAME}.<br /><span className="doux">Compte : {[lien.nom, lien.email].filter(Boolean).join(', ')}</span></p><button className="btn suite" onClick={() => demander(true)}>Couper l'accès</button></>
+      : <><p>Envoyez un lien à {x.nom} pour qu'elle ou il réponde depuis son téléphone.</p><button className="btn fort large" disabled={attente} onClick={inviter}>{attente ? 'Un instant…' : `Inviter ${x.nom}`}</button></>}
+    {url && !lien && <Volet titre={`Inviter ${x.nom}`} fermer={() => regler('')}>
+      <p>Ce lien est pour {x.nom} seulement. Il sert une fois et dure sept jours.</p>
+      <input readOnly aria-label="Lien d'invitation" value={url} onFocus={e => e.target.select()} />
+      <div className="trois">{x.tel && <a className="btn fort" target="_blank" rel="noopener" href={`https://wa.me/${R.telInternational(x.tel)}?text=${encodeURIComponent(texte)}`}><Icone n="message" />Envoyer par WhatsApp</a>}
+        <button className="btn" onClick={() => navigator.clipboard.writeText(url).then(() => dire('Lien copié'), () => dire('Copiez le lien à la main.'))}>Copier le lien</button></div></Volet>}
+    {couper && lien && <Volet titre={`Couper l'accès de ${x.nom} ?`} fermer={() => demander(false)}><p>{x.nom} ne verra plus ses missions dans l'application. Sa fiche et son planning restent chez vous.</p>
+      <button className="btn danger large" onClick={async () => { try { await (await import('../firebase-membres')).couperLien(lien.id); dire('Accès coupé') } catch (e) { console.error(e); dire("Ça n'a pas marché. Réessayez.") } demander(false) }}>Couper l'accès</button></Volet>}</section>
 }

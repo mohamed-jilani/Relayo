@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { dateLongue, plage, quand, versHeure, heureFr, versJour } from '../dates'
-import { aujourdhui, maintenant } from '../magasin'
+import { aujourdhui, maintenant, useLiens } from '../magasin'
 import * as R from '../regles'
 import type { Donnees, Mission as M } from '../types'
 import { agirMission, aller, Champ, Contact, Entete, Icone, Pastille, Volet } from '../ui'
@@ -15,6 +15,7 @@ export function Mission({ d, m, t }: { d: Donnees; m: M; t: number }) {
   const fermee = m.etape === 'validee' || m.etape === 'annulee'
   const fermer = () => { ouvrir(null); reglerTxt('') }
   const faites = m.taches.filter(x => x.faite).length
+  const relies = new Set(useLiens().map(l => l.membreId)), adresseApp = (id: string) => relies.has(id) ? location.origin : ''
   const demandes = m.demandes.filter(x => x.reponse !== 'prise' || !fermee)
 
   return <>
@@ -23,19 +24,22 @@ export function Mission({ d, m, t }: { d: Donnees; m: M; t: number }) {
     <div className="etat-ligne"><Pastille e={e} />{m.forfaitId && <button className="lien" onClick={() => aller('forfait-' + m.forfaitId)}>Fait partie d'un forfait</button>}</div>
     {m.correction && <p className="encadre">Correction demandée : {m.correction}</p>}
 
+    {m.probleme && !fermee && <div className="encadre probleme"><p><b>Problème signalé</b><br />{m.probleme}</p><button className="btn" onClick={() => agirMission('Problème réglé', R.reglerProbleme(m, maintenant()))}>C'est réglé</button></div>}
+
     <div className="deux">
       <div>
         <section><h2>{m.besoin > 1 ? `Équipe, ${m.affectes.length} sur ${m.besoin}` : 'Qui y va'}</h2>
           {m.affectes.map(id => { const x = d.membres[id]; return <div className="personne" key={id}>
             <div className="personne-haut"><b>{R.nomDe(d, id)}</b>
               {!fermee && m.etape !== 'terminee' && <button className="btn" onClick={() => ouvrir({ remplacer: id })}>Remplacer</button>}</div>
-            {x && !fermee && <Contact tel={x.tel} nom={x.nom} texte={R.messagePour(d, m, id, dateLongue(m.date))} />}
+            {x && !fermee && <Contact tel={x.tel} nom={x.nom} texte={R.messagePour(d, m, id, dateLongue(m.date), adresseApp(id))} />}
           </div> })}
           {demandes.map(o => <div className="personne" key={o.membreId}>
             <div className="personne-haut"><b>{R.nomDe(d, o.membreId)}</b><span className={'reponse ' + o.reponse}>{
               { attente: o.aReconfirmer ? 'Doit confirmer le nouvel horaire' : `Demandé ${versJour(new Date(o.envoyeeA)) === auj ? 'à ' + heureFr(versHeure(new Date(o.envoyeeA))) : quand(versJour(new Date(o.envoyeeA)), auj)}`, accepte: 'Accepte', refuse: 'Ne peut pas', prise: 'Mission déjà prise' }[o.reponse]}</span></div>
             {o.reponse === 'attente' && !fermee && <>
-              {d.membres[o.membreId] && <Contact tel={d.membres[o.membreId].tel} nom={R.nomDe(d, o.membreId)} texte={R.messagePour(d, m, o.membreId, dateLongue(m.date))} />}
+              {relies.has(o.membreId) && <p className="doux">La demande est dans son application. Sa réponse s'affichera ici.</p>}
+              {d.membres[o.membreId] && <Contact tel={d.membres[o.membreId].tel} nom={R.nomDe(d, o.membreId)} texte={R.messagePour(d, m, o.membreId, dateLongue(m.date), adresseApp(o.membreId))} />}
               <div className="trois"><button className="btn fort" onClick={() => agirMission(`${R.nomDe(d, o.membreId)} accepte`, R.repondre(d, m, o.membreId, true, maintenant()))}>A dit oui</button>
                 <button className="btn" onClick={() => agirMission(`${R.nomDe(d, o.membreId)} ne peut pas`, R.repondre(d, m, o.membreId, false, maintenant()))}>A dit non</button>
                 <button className="btn" onClick={() => agirMission('Relance notée', R.relancer(d, m, o.membreId, maintenant()))}>J'ai relancé</button></div></>}
@@ -50,7 +54,6 @@ export function Mission({ d, m, t }: { d: Donnees; m: M; t: number }) {
           {m.etape === 'encours' && <><p className="doux">Commencée{m.debutReel && ` à ${heureFr(m.debutReel)}`}.</p>
             <button className="btn fort large" onClick={() => { reglerTxt(versHeure(new Date(maintenant()))); ouvrir('terminer') }}>Noter la fin</button></>}
           {m.etape === 'terminee' && <><p>De {heureFr(m.debutReel ?? m.debut)} à {heureFr(m.finReelle ?? m.fin)}, pour {plage(m)} prévu. {faites} tâche{faites > 1 ? 's' : ''} sur {m.taches.length}.</p>
-            <p className="doux">Les photos de fin s'afficheront ici quand l'espace membre existera.</p>
             <div className="trois"><button className="btn fort" onClick={() => agirMission('Mission validée', R.valider(m, maintenant()))}>Valider</button>
               <button className="btn" onClick={() => ouvrir('correction')}>Demander une correction</button></div></>}
         </section>}

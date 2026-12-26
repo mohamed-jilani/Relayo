@@ -13,7 +13,7 @@ const app = initializeApp(FIREBASE)
 const auth = getAuth(app)
 auth.languageCode = 'fr'
 // La copie locale garde les fiches lisibles sans réseau. Les écritures partent quand il revient.
-const base = initializeFirestore(app, {
+export const base = initializeFirestore(app, {
   ignoreUndefinedProperties: true,
   localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }),
 })

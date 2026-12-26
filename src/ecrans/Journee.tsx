@@ -40,7 +40,8 @@ function Debut({ d }: { d: Donnees }) {
     { fait: false, titre: 'Créez une mission', texte: 'Une seule fois ou chaque semaine', vers: 'nouvelle' },
   ]
   return <section><h2>Pour commencer</h2><div className="liste">{etapes.map(e => <button className="ligne" key={e.vers} onClick={() => aller(e.vers)}>
-    <span className="ligne-texte"><b>{e.titre}</b><span>{e.fait ? 'Fait' : e.texte}</span></span><Icone n={e.fait ? 'coche' : 'suite'} /></button>)}</div></section>
+    <span className="ligne-texte"><b>{e.titre}</b><span>{e.fait ? 'Fait' : e.texte}</span></span><Icone n={e.fait ? 'coche' : 'suite'} /></button>)}</div>
+    <p className="doux">Vous travaillez dans l'équipe de quelqu'un ? Demandez-lui votre lien d'invitation, puis ouvrez-le sur ce téléphone.</p></section>
 }
 
 /** Qui est où, heure par heure. Les missions sans personne passent en premier. */

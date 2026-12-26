@@ -7,11 +7,14 @@ import { Calendrier } from './ecrans/Calendrier'
 import { Choisir } from './ecrans/Choisir'
 import { Clients, FicheClient } from './ecrans/Clients'
 import { Equipe, FicheMembre } from './ecrans/Equipe'
+import { EspaceMembre } from './ecrans/EspaceMembre'
 import { FormMission } from './ecrans/FormMission'
 import { Journee } from './ecrans/Journee'
 import { Mission } from './ecrans/Mission'
 import { Presentation } from './ecrans/Presentation'
-import { APERCU, demarrer, quitterExemples, reprendreExemples, seDeconnecter, signaler, useDonnees, useHeure, useSession } from './magasin'
+import { Rejoindre } from './ecrans/Rejoindre'
+import { signaler as signalerMembre } from './membre'
+import { APERCU, changerEspace, codeInvitation, demarrer, quitterExemples, reprendreExemples, seDeconnecter, signaler, useDonnees, useHeure, useSession, voirComme } from './magasin'
 import { aller, Bulle, dire, Entete, Icone, useRoute, Volet } from './ui'
 
 const MENU = [['journee', 'Journée', 'jour'], ['calendrier', 'Calendrier', 'calendrier'], ['nouvelle', 'Créer', 'plus'], ['equipe', 'Équipe', 'equipe'], ['clients', 'Clients', 'client']] as const
@@ -22,8 +25,10 @@ function Reglages() {
   return <><Entete titre="Réglages" secours="journee" />
     {s.phase === 'compte' && <section><h2>Votre compte</h2><p>{s.compte.nom}<br /><span className="doux">{s.compte.email}</span></p>
       <p>Vos données sont enregistrées en ligne. Vous seul·e pouvez les voir depuis l'application.</p>
-      <button className="btn" onClick={() => navigator.onLine ? ouvrir('sortir') : dire('Attendez le retour du réseau pour vous déconnecter.')}>Se déconnecter</button></section>}
+      {s.aussiMembre && <button className="btn suite" onClick={() => changerEspace(s.compte, 'membre')}>Voir mes missions de membre</button>}
+      <button className="btn suite" onClick={() => navigator.onLine ? ouvrir('sortir') : dire('Attendez le retour du réseau pour vous déconnecter.')}>Se déconnecter</button></section>}
     {s.phase === 'exemple' && <section><h2>Données d'exemple</h2><p>Tout ce que vous essayez reste dans ce navigateur. Personne d'autre ne le voit et aucun message ne part.</p>
+      <button className="btn" onClick={() => { voirComme('ines'); aller('missions') }}>Voir l'écran d'un membre</button>
       <button className="btn" onClick={() => ouvrir('depart')}>Revenir aux exemples du départ</button>
       <button className="btn fort" onClick={quitterExemples}>{APERCU ? 'Revoir la page de présentation' : 'Utiliser mon compte Google'}</button></section>}
     {volet === 'depart' && <Volet titre="Revenir au départ ?" fermer={fermer}><p>Les missions, personnes et clients que vous avez ajoutés seront effacés.</p>
@@ -55,7 +60,9 @@ function Ecran({ route }: { route: string }) {
 
 function App() {
   const s = useSession()
-  if (s.phase === 'accueil') return <Presentation />
+  if (s.phase === 'accueil') return codeInvitation() ? <Rejoindre code={codeInvitation()} /> : <Presentation />
+  if (s.phase === 'rejoindre') return <Rejoindre compte={s.compte} code={s.code} />
+  if (s.phase === 'membre' || (s.phase === 'exemple' && s.membre)) return <EspaceMembre />
   if (s.phase === 'chargement') return <p className="attente" role="status">Chargement…</p>
   if (s.phase === 'erreur') return <div className="attente"><p>{s.texte}</p><button className="btn fort" onClick={() => location.reload()}>Réessayer</button></div>
   return <Cadre />
@@ -71,6 +78,6 @@ function Cadre() {
     <Bulle /></>
 }
 
-signaler.echec = dire
+signaler.echec = signaler.nouvelle = signalerMembre.echec = dire
 void demarrer()
 createRoot(document.getElementById('root')!).render(<App />)

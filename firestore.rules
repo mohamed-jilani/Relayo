@@ -2,14 +2,85 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Chaque chef d'équipe a son espace, au nom de son compte. Personne d'autre ne peut le lire ni l'écrire.
-    match /espaces/{compte}/{collection}/{id} {
-      function chezMoi() {
-        return request.auth != null && request.auth.uid == compte
-          && collection in ['membres', 'clients', 'forfaits', 'missions'];
+    function connecte() { return request.auth != null; }
+    function moi() { return request.auth.uid; }
+
+    // ——— L'espace d'un chef d'équipe ———
+    match /espaces/{chef} {
+      function chezMoi() { return connecte() && moi() == chef; }
+      function membreIci() { return connecte() && exists(/databases/$(database)/documents/liens/$(chef + '_' + moi())); }
+
+      // Le planning complet : le chef d'équipe seulement.
+      match /{collection}/{id} {
+        function planning() { return collection in ['membres', 'clients', 'forfaits', 'missions']; }
+        allow read, delete: if planning() && chezMoi();
+        allow create, update: if planning() && chezMoi() && request.resource.data.id == id;
       }
-      allow read, delete: if chezMoi();
-      allow create, update: if chezMoi() && request.resource.data.id == id;
+
+      // Les copies réduites : écrites par le chef d'équipe, lues par la seule personne concernée.
+      match /partages/{id} {
+        allow read: if chezMoi() || (membreIci() && resource.data.compte == moi());
+        allow write: if chezMoi();
+      }
+      match /profils/{id} {
+        allow read: if chezMoi() || (membreIci() && id == moi());
+        allow write: if chezMoi();
+      }
+      // Les codes : jamais avant la veille de la mission.
+      match /secrets/{id} {
+        allow read: if chezMoi();
+        allow get: if membreIci() && resource.data.compte == moi() && request.time.toMillis() >= resource.data.de;
+        allow write: if chezMoi();
+      }
+
+      // Les réponses d'un membre. Le chef d'équipe les applique puis les efface.
+      match /signaux/{id} {
+        function correct() {
+          let s = request.resource.data;
+          return s.id == id && s.compte == moi() && id.split('_')[0] == moi()
+            && s.type in ['accepte', 'refuse', 'desiste', 'commence', 'taches', 'termine', 'probleme', 'absence', 'absence_retiree', 'dispo']
+            && s.keys().hasOnly(['id', 'compte', 'type', 'a', 'missionId', 'texte', 'faites', 'heure', 'du', 'au', 'jours', 'de', 'jusqua'])
+            && s.a is int
+            && s.get('texte', '') is string && s.get('texte', '').size() <= 500
+            && s.get('faites', []) is list && s.get('faites', []).size() <= 100
+            && s.get('jours', []) is list && s.get('jours', []).size() <= 7
+            && s.get('heure', '').size() <= 5 && s.get('de', '').size() <= 5 && s.get('jusqua', '').size() <= 5
+            && s.get('du', '').size() <= 10 && s.get('au', '').size() <= 10
+            && (s.type in ['absence', 'absence_retiree', 'dispo']
+              || get(/databases/$(database)/documents/espaces/$(chef)/partages/$(s.missionId + '_' + moi())).data.compte == moi());
+        }
+        allow read: if chezMoi() || (membreIci() && resource.data.compte == moi());
+        allow create, update: if membreIci() && correct();
+        allow delete: if chezMoi();
+      }
+    }
+
+    // ——— Rejoindre une équipe ———
+
+    // Un lien d'invitation : il faut connaître son code, il sert une fois et il expire.
+    match /invitations/{code} {
+      allow get: if connecte();
+      allow create: if connecte() && request.resource.data.espace == moi() && request.resource.data.id == code
+        && code.size() >= 20 && request.resource.data.utilisePar == null;
+      allow delete: if connecte() && resource.data.espace == moi();
+      allow update: if connecte() && resource.data.utilisePar == null && request.time.toMillis() < resource.data.expire
+        && request.resource.data.utilisePar == moi()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['utilisePar']);
+    }
+
+    // Le lien entre un compte et une équipe. Il se crée seulement en utilisant une invitation, dans le même envoi.
+    match /liens/{id} {
+      function invitation() { return /databases/$(database)/documents/invitations/$(request.resource.data.code); }
+      allow read, delete: if connecte() && (resource.data.compte == moi() || resource.data.espace == moi());
+      allow create, update: if connecte() && request.resource.data.compte == moi()
+        && id == request.resource.data.espace + '_' + moi()
+        && get(invitation()).data.utilisePar == null
+        && getAfter(invitation()).data.utilisePar == moi()
+        && get(invitation()).data.espace == request.resource.data.espace
+        && get(invitation()).data.membreId == request.resource.data.membreId
+        && request.resource.data.id == id
+        && request.resource.data.email == request.auth.token.get('email', '')
+        && request.resource.data.keys().hasOnly(['id', 'espace', 'compte', 'membreId', 'code', 'nom', 'email', 'a']);
     }
     // Tout le reste est interdit : Firestore refuse ce qui n'est pas autorisé ci-dessus.
   }

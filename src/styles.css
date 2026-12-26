@@ -130,6 +130,7 @@ dialog::backdrop{background:#041416a6}
 .volet ul{padding-left:20px}.pile{display:grid;gap:8px}
 .bulle-zone{position:fixed;inset:auto 12px calc(84px + env(safe-area-inset-bottom));display:grid;justify-items:center;z-index:6;pointer-events:none}
 .bulle{pointer-events:auto;display:flex;align-items:center;gap:14px;background:var(--encre);color:var(--fond);padding:6px 8px 6px 16px;min-height:48px;border-radius:14px;max-width:520px;animation:monte .2s ease-out}
+.bulle span:last-child{padding-right:8px}
 .bulle button{min-height:44px;padding:0 12px;font-weight:700;text-decoration:underline;text-underline-offset:3px}
 @keyframes monte{from{transform:translateY(12px);opacity:0}}
 nav{position:fixed;inset:auto 0 0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:var(--fond);border-top:1px solid var(--trait);padding:6px 4px calc(6px + env(safe-area-inset-bottom));z-index:5}
@@ -188,3 +189,17 @@ dialog{margin:auto;border-radius:22px}}
 @media(min-width:900px){body:has(.presentation),body:has(.attente){padding-left:0}.p-bande>div{grid-template-columns:1fr 1fr;gap:72px}}
 @media(prefers-reduced-motion:reduce){.p-piste{height:auto}}
 .attente{display:grid;place-content:center;justify-items:center;gap:16px;min-height:100dvh;padding:24px;text-align:center}
+
+/* Espace membre */
+.trois-onglets{grid-template-columns:repeat(3,minmax(0,1fr))}
+.demande{display:grid;gap:10px;background:var(--jaune-fond);border-radius:16px;padding:16px}.demande h3{margin:0;font-size:20px;line-height:1.2}.demande .doux{color:inherit}
+.demande .btn{min-height:52px}.demande .btn:not(.fort){background:var(--fond)}
+.majuscule{display:block}h3 .majuscule{display:inline-block}
+.btn.haut{min-height:58px;font-size:18px}
+.lignes{white-space:pre-line}
+.taches-lues{list-style:none;padding:0;display:grid;gap:8px}.taches-lues li{display:flex;align-items:center;gap:8px}.taches-lues .icone{width:20px;height:20px;color:var(--bleu-texte)}
+.probleme{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
+.vu-par{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 16px;background:var(--bleu);color:#fff;padding:calc(6px + env(safe-area-inset-top)) max(16px,calc(50vw - 544px)) 6px;font-size:15px}
+.vu-par button{padding:0;min-height:44px;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.rejoindre{max-width:520px;min-height:100dvh;align-content:center;padding-bottom:40px}.r-marque{font-size:22px;color:var(--bleu-texte)}
+@media(min-width:900px){nav.trois-onglets{grid-template-columns:1fr}body:has(.rejoindre){padding-left:0}}

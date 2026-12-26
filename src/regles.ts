@@ -119,6 +119,11 @@ export const valider = (m: Mission, t: number): Mission => note({ ...m, etape: '
 export const demanderCorrection = (m: Mission, texte: string, t: number): Mission =>
   note({ ...m, etape: 'encours', correction: texte }, t, `Correction demandée : ${texte}`)
 
+export const signalerProbleme = (d: Donnees, m: Mission, id: string, texte: string, t: number): Mission =>
+  note({ ...m, probleme: texte }, t, `${nomDe(d, id)} signale : ${texte}`)
+
+export const reglerProbleme = (m: Mission, t: number): Mission => note({ ...m, probleme: undefined }, t, 'Problème réglé')
+
 export const annuler = (m: Mission, motif: string, t: number): Mission =>
   note({ ...m, etape: 'annulee', demandes: [] }, t, `Annulée${motif ? ' : ' + motif : ''}`)
 
@@ -214,6 +219,7 @@ export function alertes(d: Donnees, t: number): Alerte[] {
   for (const m of Object.values(d.missions)) {
     if (m.date > limite) continue
     const ajout = (urgent: boolean, titre: string, action: string, vers: Alerte['vers'] = 'mission') => r.push({ mission: m, urgent, titre, action, vers })
+    if (m.probleme && m.etape !== 'validee' && m.etape !== 'annulee') { ajout(true, `Problème : ${m.probleme}`, 'Voir'); continue }
     const noms = m.affectes.map(x => nomDe(d, x)).join(' et ')
     switch (etat(m, t)) {
       case 'retard':
@@ -241,14 +247,14 @@ export function alertes(d: Donnees, t: number): Alerte[] {
 // ——— Message à partager ———
 
 /** Jamais de code ni d'emplacement de clé. L'adresse seulement si la personne est confirmée. */
-export function messagePour(d: Donnees, m: Mission, membreId: string, dateTexte: string): string {
+export function messagePour(d: Donnees, m: Mission, membreId: string, dateTexte: string, lien = ''): string {
   const c = clientDe(d, m), confirme = m.affectes.includes(membreId)
   const lignes = [
     confirme ? 'Votre mission est confirmée.' : 'Êtes-vous disponible pour cette mission ?',
     `${dateTexte}, de ${heureFr(m.debut)} à ${heureFr(m.fin)}`,
     confirme ? `${c.nom}, ${[c.adresse, c.ville].filter(Boolean).join(', ')}` : c.ville,
     m.taches.length ? `Tâches : ${m.taches.map(x => x.nom).join(', ')}` : '',
-    confirme ? '' : 'Répondez oui ou non, merci.',
+    lien ? `${confirme ? 'Les détails' : 'Votre réponse'} dans l'application : ${lien}` : confirme ? '' : 'Répondez oui ou non, merci.',
   ]
   return lignes.filter(Boolean).join('\n')
 }

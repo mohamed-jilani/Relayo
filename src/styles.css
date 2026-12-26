@@ -153,3 +153,12 @@ h1{font-size:36px}.deux{grid-template-columns:1fr 1fr;gap:36px}
 .bulle-zone{left:224px;bottom:24px}
 dialog{margin:auto;border-radius:22px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* Accueil */
+.accueil{min-height:100dvh;display:grid;grid-template-rows:1fr auto;background:var(--fond)}
+.accueil-haut{background:var(--bleu);display:grid;align-content:center;gap:12px;padding:calc(24px + env(safe-area-inset-top)) 24px 24px;min-height:220px}
+.accueil-haut i{height:clamp(36px,8vh,64px);border-radius:12px;background:#cfeaec;width:46%}
+.accueil-haut i:nth-child(2){background:#fff;width:38%;margin-left:30%}.accueil-haut i:nth-child(3){background:var(--vif);width:44%;margin-left:52%}.accueil-haut i:nth-child(4){width:34%;margin-left:12%}
+.accueil-bas{display:grid;gap:14px;padding:28px 20px calc(32px + env(safe-area-inset-bottom));width:min(480px,100%);margin-inline:auto}.accueil h1{font-size:44px}
+.attente{display:grid;place-content:center;justify-items:center;gap:16px;min-height:100dvh;padding:24px;text-align:center}
+@media(min-width:900px){body:has(.accueil),body:has(.attente){padding-left:0}.accueil{grid-template:1fr/1fr 1fr}.accueil-bas{align-content:center}}

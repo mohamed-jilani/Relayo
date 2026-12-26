@@ -1,9 +1,12 @@
-/** Où vivent les données. L'interface suit Firestore : écouter, puis écrire par lots. */
+/** Où vivent les données : dans ce navigateur pour les exemples, dans Firestore pour un compte. */
 import type { Donnees, Ecriture } from './types'
 
 export interface Depot {
-  /** Appelle « surDonnees » au départ. Avec Firestore, aussi à chaque changement venu d'un autre téléphone. */
-  ecouter(surDonnees: (d: Donnees) => void): void
+  /**
+   * Donne les données au départ, puis à chaque changement. Rend une fonction pour arrêter.
+   * « aJour » est faux tant que Firestore ne montre que sa copie locale, peut-être ancienne.
+   */
+  ecouter(surDonnees: (d: Donnees, aJour: boolean) => void, surErreur: (e: unknown) => void): () => void
   ecrire(lot: Ecriture[], apres: Donnees): Promise<void>
 }
 
@@ -20,13 +23,13 @@ export function appliquer(d: Donnees, lot: Ecriture[]): Donnees {
 
 const CLE = 'chef-equipe:donnees:v1'
 
-/** Garde tout dans ce navigateur. Sert tant que Firebase n'est pas branché. */
 export class DepotLocal implements Depot {
   constructor(private depart: () => Donnees) {}
-  ecouter(surDonnees: (d: Donnees) => void) {
+  ecouter(surDonnees: (d: Donnees, aJour: boolean) => void) {
     let lu: Donnees | null = null
     try { lu = JSON.parse(localStorage.getItem(CLE) ?? 'null') } catch { /* stockage refusé ou abîmé : on repart des exemples */ }
-    surDonnees(lu?.missions ? lu : this.depart())
+    surDonnees(lu?.missions ? lu : this.depart(), true)
+    return () => {}
   }
   async ecrire(_lot: Ecriture[], apres: Donnees) {
     try { localStorage.setItem(CLE, JSON.stringify(apres)) } catch { /* l'essai continue en mémoire */ }

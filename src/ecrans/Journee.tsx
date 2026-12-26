@@ -1,12 +1,12 @@
 import { dateLongue, heureFr, jourSemaine, minutes, versHeure } from '../dates'
-import { aujourdhui, EXEMPLE } from '../magasin'
+import { aujourdhui, useSession } from '../magasin'
 import { absentLe, alertes, clientDe, etat, manque, nomDe, NOM_ETAT, parHeure } from '../regles'
 import type { Donnees, Mission } from '../types'
 import { aller, Icone, LigneMission } from '../ui'
 import { quand } from '../dates'
 
 export function Journee({ d, t }: { d: Donnees; t: number }) {
-  const auj = aujourdhui()
+  const auj = aujourdhui(), exemple = useSession().phase === 'exemple'
   const du = Object.values(d.missions).filter(m => m.date === auj).sort(parHeure)
   const al = alertes(d, t)
   const vives = du.filter(m => m.etape !== 'annulee')
@@ -16,9 +16,9 @@ export function Journee({ d, t }: { d: Donnees; t: number }) {
         <button className="rond" aria-label="Réglages" onClick={() => aller('reglages')}><Icone n="reglages" /></button></div>
       {vives.length ? <Frise d={d} ms={vives} t={t} /> : <p className="vide-clair">Aucune mission aujourd'hui.</p>}
       <Libres d={d} ms={vives} auj={auj} />
-      {EXEMPLE && <p className="mention">Données d'exemple. L'heure de départ est fixée à 10 h 20.</p>}
+      {exemple && <p className="mention">Données d'exemple. L'heure de départ est fixée à 10 h 20.</p>}
     </section>
-    <div className="deux">
+    {!Object.keys(d.missions).length ? <Debut d={d} /> : <div className="deux">
       <section><h2>{al.length ? `${al.length} à régler` : 'Rien à régler'}</h2>
         {!al.length && <p className="doux">Toutes les missions des sept prochains jours ont quelqu'un.</p>}
         <div className="liste">{al.map(a => <button key={a.mission.id} className={'alerte' + (a.urgent ? ' urgent' : '')} onClick={() => aller(`${a.vers}-${a.mission.id}`)}>
@@ -28,8 +28,19 @@ export function Journee({ d, t }: { d: Donnees; t: number }) {
       <section><h2>{du.length ? `${du.length} mission${du.length > 1 ? 's' : ''} aujourd'hui` : 'Missions du jour'}</h2>
         {du.length ? <div className="liste">{du.map(m => <LigneMission key={m.id} d={d} m={m} t={t} />)}</div>
           : <button className="btn fort" onClick={() => aller('nouvelle')}>Créer une mission</button>}</section>
-    </div>
+    </div>}
   </>
+}
+
+/** Un compte neuf : les trois premières choses à faire. */
+function Debut({ d }: { d: Donnees }) {
+  const etapes = [
+    { fait: Object.keys(d.membres).length > 0, titre: 'Ajoutez votre équipe', texte: 'Nom, téléphone et jours de travail', vers: 'membre-nouveau' },
+    { fait: Object.keys(d.clients).length > 0, titre: 'Ajoutez un client', texte: 'Adresse, codes, clés et tâches', vers: 'client-nouveau' },
+    { fait: false, titre: 'Créez une mission', texte: 'Une seule fois ou chaque semaine', vers: 'nouvelle' },
+  ]
+  return <section><h2>Pour commencer</h2><div className="liste">{etapes.map(e => <button className="ligne" key={e.vers} onClick={() => aller(e.vers)}>
+    <span className="ligne-texte"><b>{e.titre}</b><span>{e.fait ? 'Fait' : e.texte}</span></span><Icone n={e.fait ? 'coche' : 'suite'} /></button>)}</div></section>
 }
 
 /** Qui est où, heure par heure. Les missions sans personne passent en premier. */

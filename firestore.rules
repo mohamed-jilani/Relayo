@@ -1,0 +1,16 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Chaque chef d'équipe a son espace, au nom de son compte. Personne d'autre ne peut le lire ni l'écrire.
+    match /espaces/{compte}/{collection}/{id} {
+      function chezMoi() {
+        return request.auth != null && request.auth.uid == compte
+          && collection in ['membres', 'clients', 'forfaits', 'missions'];
+      }
+      allow read, delete: if chezMoi();
+      allow create, update: if chezMoi() && request.resource.data.id == id;
+    }
+    // Tout le reste est interdit : Firestore refuse ce qui n'est pas autorisé ci-dessus.
+  }
+}

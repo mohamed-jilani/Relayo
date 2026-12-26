@@ -18,7 +18,8 @@ export default defineConfig(({ mode }) => {
         ? viteSingleFile()
         : VitePWA({
             registerType: 'autoUpdate',
-            workbox: { globPatterns: ['**/*.{js,css,html,woff2,png,svg}'] },
+            // /__/ appartient à Firebase (fenêtre de connexion) : ne jamais y servir l'application.
+            workbox: { navigateFallbackDenylist: [/^\/__\//], globPatterns: ['**/*.{js,css,html,woff2,png,svg}'] },
             manifest: {
               name: APP_NAME, short_name: APP_NAME, lang: 'fr', display: 'standalone', start_url: '/',
               description: "Planning des missions pour chefs d'équipe de ménage",

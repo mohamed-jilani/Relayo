@@ -1,6 +1,6 @@
 {
   "name": "chef-equipe-app",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Planning et gestion d'equipe : espace chef d'equipe",
   "scripts": {
     "dev": "vite",

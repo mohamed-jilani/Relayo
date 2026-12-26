@@ -24,7 +24,8 @@ npm run build:apercu   # une seule page HTML à partager, dans dist-apercu/
 | `src/magasin.ts` | L'état de l'application : session, lecture, écriture |
 | `firestore.rules` | Qui peut lire et écrire dans la base |
 | `src/exemples.ts` | Les données inventées |
-| `src/ecrans/` | Les écrans |
+| `src/ecrans/` | Les écrans, dont la page de présentation (`Presentation.tsx`) |
+| `src/vitre.ts` | Le dessin de la vitre embuée de la page de présentation |
 
 ## Mettre en ligne
 

@@ -7,7 +7,7 @@ import type { Compte } from './firebase'
 import type { Donnees, Ecriture } from './types'
 
 /** L'aperçu à partager n'a pas de compte : il montre seulement les exemples. */
-const APERCU = import.meta.env.MODE === 'apercu'
+export const APERCU = import.meta.env.MODE === 'apercu'
 
 export type Session =
   | { phase: 'chargement' | 'accueil' }
@@ -104,15 +104,17 @@ export function reprendreExemples() {
 
 export function quitterExemples() {
   mode(null)
+  if (APERCU) { arreter(); depot = null; donnees = VIDE; return passer({ phase: 'accueil' }) }
   location.replace(location.pathname)
 }
 
 export async function demarrer() {
-  if (APERCU || mode() === 'exemple') return essayerExemples()
+  if (mode() === 'exemple') return essayerExemples()
+  if (APERCU) return passer({ phase: 'accueil' })
   try {
     const fb = await import('./firebase')
     fb.suivreCompte(c => {
-      if (session.phase === 'exemple') return
+      if (session.phase === 'exemple' || sortie) return
       if (c) ouvrir(new fb.DepotFirestore(c.uid), { phase: 'compte', compte: c })
       else { arreter(); arreter = () => {}; depot = null; donnees = VIDE; passer({ phase: 'accueil' }) }
     })
@@ -133,10 +135,13 @@ export async function connecterGoogle(): Promise<string> {
   }
 }
 
+/** Vrai pendant la déconnexion : la page d'accueil attend que la copie locale soit effacée. */
+let sortie = false
 export async function seDeconnecter() {
   if (APERCU) return
+  sortie = true
   arreter()
-  await (await import('./firebase')).deconnecter()
+  try { await (await import('./firebase')).deconnecter() } catch (e) { sortie = false; throw e }
   try { sessionStorage.clear() } catch { /* sans importance */ }
   location.replace(location.pathname)
 }

@@ -10,10 +10,10 @@ import { Equipe, FicheMembre } from './ecrans/Equipe'
 import { FormMission } from './ecrans/FormMission'
 import { Journee } from './ecrans/Journee'
 import { Mission } from './ecrans/Mission'
-import { connecterGoogle, demarrer, essayerExemples, quitterExemples, reprendreExemples, seDeconnecter, signaler, useDonnees, useHeure, useSession } from './magasin'
+import { Presentation } from './ecrans/Presentation'
+import { APERCU, demarrer, quitterExemples, reprendreExemples, seDeconnecter, signaler, useDonnees, useHeure, useSession } from './magasin'
 import { aller, Bulle, dire, Entete, Icone, useRoute, Volet } from './ui'
 
-const APERCU = import.meta.env.MODE === 'apercu'
 const MENU = [['journee', 'Journée', 'jour'], ['calendrier', 'Calendrier', 'calendrier'], ['nouvelle', 'Créer', 'plus'], ['equipe', 'Équipe', 'equipe'], ['clients', 'Clients', 'client']] as const
 
 function Reglages() {
@@ -25,20 +25,11 @@ function Reglages() {
       <button className="btn" onClick={() => navigator.onLine ? ouvrir('sortir') : dire('Attendez le retour du réseau pour vous déconnecter.')}>Se déconnecter</button></section>}
     {s.phase === 'exemple' && <section><h2>Données d'exemple</h2><p>Tout ce que vous essayez reste dans ce navigateur. Personne d'autre ne le voit et aucun message ne part.</p>
       <button className="btn" onClick={() => ouvrir('depart')}>Revenir aux exemples du départ</button>
-      {!APERCU && <button className="btn fort" onClick={quitterExemples}>Utiliser mon compte Google</button>}</section>}
+      <button className="btn fort" onClick={quitterExemples}>{APERCU ? 'Revoir la page de présentation' : 'Utiliser mon compte Google'}</button></section>}
     {volet === 'depart' && <Volet titre="Revenir au départ ?" fermer={fermer}><p>Les missions, personnes et clients que vous avez ajoutés seront effacés.</p>
       <button className="btn danger large" onClick={() => { reprendreExemples(); fermer(); dire('Exemples remis au départ'); aller('journee') }}>Tout remettre au départ</button></Volet>}
     {volet === 'sortir' && <Volet titre="Se déconnecter ?" fermer={fermer}><p>Vos données restent en ligne. Elles sont effacées de ce téléphone.</p>
       <button className="btn fort large" disabled={attente} onClick={() => { attendre(true); seDeconnecter().catch(() => { attendre(false); dire("La déconnexion n'a pas marché. Réessayez.") }) }}>{attente ? 'Un instant…' : 'Se déconnecter'}</button></Volet>}</>
-}
-
-function Accueil() {
-  const [erreur, direErreur] = useState(''), [attente, attendre] = useState(false)
-  return <div className="accueil"><div className="accueil-haut" aria-hidden="true"><i /><i /><i /><i /></div>
-    <div className="accueil-bas"><h1>{APP_NAME}</h1><p>Organisez les missions de votre équipe, et remplacez une personne absente en quelques secondes.</p>
-      <button className="btn fort large" disabled={attente} onClick={async () => { attendre(true); direErreur(''); direErreur(await connecterGoogle()); attendre(false) }}>{attente ? 'Connexion…' : 'Se connecter avec Google'}</button>
-      {erreur && <p className="encadre" role="alert">{erreur}</p>}
-      <button className="btn large" onClick={essayerExemples}>Essayer avec des exemples</button></div></div>
 }
 
 function Ecran({ route }: { route: string }) {
@@ -64,7 +55,7 @@ function Ecran({ route }: { route: string }) {
 
 function App() {
   const s = useSession()
-  if (s.phase === 'accueil') return <Accueil />
+  if (s.phase === 'accueil') return <Presentation />
   if (s.phase === 'chargement') return <p className="attente" role="status">Chargement…</p>
   if (s.phase === 'erreur') return <div className="attente"><p>{s.texte}</p><button className="btn fort" onClick={() => location.reload()}>Réessayer</button></div>
   return <Cadre />
